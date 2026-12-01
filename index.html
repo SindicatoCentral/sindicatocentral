@@ -2111,21 +2111,21 @@ setTimeout(function () {
       <div id="contratosAnterioresList" style="display:none; margin-top:1rem; flex-direction:column; gap:0.6rem;"></div>
     </div>
 
-    <!-- Retiro voluntario -->
+    <!-- Retiro programado -->
     <div id="retiroWrap" style="display:none; margin-top:2rem; border-top:1px solid var(--borde); padding-top:1.4rem;">
       <p class="section-eyebrow">Trámite</p>
-      <h3 style="font-size:1.3rem; margin:0 0 0.4rem;">Retiro voluntario</h3>
-      <p class="section-body" style="margin-bottom:1.2rem;">Documentos para solicitar el retiro voluntario: revisa primero el protocolo y luego completa el formulario. El formulario se entrega a la unidad correspondiente; este sitio no recibe ni guarda las solicitudes.</p>
+      <h3 style="font-size:1.3rem; margin:0 0 0.4rem;">Retiro programado</h3>
+      <p class="section-body" style="margin-bottom:1.2rem;">Documentos para solicitar el retiro programado: revisa primero el protocolo y luego completa el formulario. El formulario se entrega a la unidad correspondiente; este sitio no recibe ni guarda las solicitudes.</p>
       <div class="docs-grid">
         <div class="doc-card" id="cardRetiroProtocolo" style="display:none;">
           <div class="doc-icon">📋</div>
-          <h3>Protocolo de Retiro Voluntario</h3>
-          <p>Requisitos, procedimiento y reglas para solicitar y evaluar el retiro voluntario.</p>
+          <h3>Protocolo de Retiro Programado</h3>
+          <p>Requisitos, procedimiento y reglas para solicitar y evaluar el retiro programado.</p>
           <button class="btn-descarga" id="btnRetiroProtocolo" onclick="descargarArchivo(this)">⬇ Descargar protocolo</button>
         </div>
         <div class="doc-card" id="cardRetiroFormulario" style="display:none;">
           <div class="doc-icon">📝</div>
-          <h3>Formulario de Retiro Voluntario</h3>
+          <h3>Formulario de Retiro Programado</h3>
           <p>Formulario en Word para completar y entregar según lo indicado en el protocolo.</p>
           <button class="btn-descarga" id="btnRetiroFormulario" onclick="descargarArchivo(this)">⬇ Descargar formulario</button>
         </div>
@@ -2299,7 +2299,7 @@ setTimeout(function () {
 
     <div class="doc-card" style="margin-bottom:1.2rem;">
       <h3>Documentos de descarga</h3>
-      <p>Los documentos publicados en la sección Documentos (estatuto, contratos colectivos, formularios, protocolo de retiro voluntario, protocolo y formulario de becas de postgrado y documentos de transparencia financiera) son de descarga pública. Descargarlos no registra ningún dato tuyo, y los formularios que completes <strong>no se envían ni se guardan en este sitio</strong>: se entregan por otro medio a la unidad correspondiente.</p>
+      <p>Los documentos publicados en la sección Documentos (estatuto, contratos colectivos, formularios, protocolo de retiro programado, protocolo y formulario de becas de postgrado y documentos de transparencia financiera) son de descarga pública. Descargarlos no registra ningún dato tuyo, y los formularios que completes <strong>no se envían ni se guardan en este sitio</strong>: se entregan por otro medio a la unidad correspondiente.</p>
     </div>
 
     <div class="doc-card" style="margin-bottom:1.2rem;">
@@ -3305,14 +3305,14 @@ function convertirUrlVideo(url) {
         document.getElementById('cardEstatuto').style.display = 'block';
       }
 
-      // Período de postulaciones: el panel puede ocultar retiro voluntario y/o becas (sin configurar = visibles)
+      // Período de postulaciones: el panel puede ocultar retiro programado y/o becas (sin configurar = visibles)
       let verRetiro = true, verBecas = true;
       try {
         const snPost = await getDoc(doc(db, 'config', 'postulaciones'));
         if (snPost.exists()) { verRetiro = snPost.data().retiro !== false; verBecas = snPost.data().becas !== false; }
       } catch (e) { console.warn('postulaciones:', e); }
-      // Retiro voluntario: protocolo (PDF) y formulario (Word); solo se muestran si ya fueron subidos
-      for (const [id, cap, nombre, wrap] of [['retiroProtocolo', 'RetiroProtocolo', 'protocolo_retiro_voluntario', 'retiroWrap'], ['retiroFormulario', 'RetiroFormulario', 'formulario_retiro_voluntario', 'retiroWrap'], ['becasProtocolo', 'BecasProtocolo', 'protocolo_becas_postgrado', 'becasWrap'], ['becasFormulario', 'BecasFormulario', 'formulario_becas_postgrado', 'becasWrap']]) {
+      // Retiro programado: protocolo (PDF) y formulario (Word); solo se muestran si ya fueron subidos
+      for (const [id, cap, nombre, wrap] of [['retiroProtocolo', 'RetiroProtocolo', 'protocolo_retiro_programado', 'retiroWrap'], ['retiroFormulario', 'RetiroFormulario', 'formulario_retiro_programado', 'retiroWrap'], ['becasProtocolo', 'BecasProtocolo', 'protocolo_becas_postgrado', 'becasWrap'], ['becasFormulario', 'BecasFormulario', 'formulario_becas_postgrado', 'becasWrap']]) {
         const esFormulario = id.endsWith('Formulario');
         const habilitado = wrap === 'retiroWrap' ? verRetiro : verBecas;
         if (esFormulario && !habilitado) continue;   // el formulario solo se ve durante el período de postulación (se controla desde el panel)
