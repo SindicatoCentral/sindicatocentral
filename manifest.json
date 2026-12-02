@@ -1,0 +1,15 @@
+{
+  "name": "Sindicato de Trabajadores – Universidad Central",
+  "short_name": "Sindicato Central",
+  "description": "Beneficios, negociaciones colectivas, documentos, noticias y afiliación del Sindicato de Trabajadores de la Universidad Central.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1C2B3A",
+  "theme_color": "#1C2B3A",
+  "lang": "es-CL",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
