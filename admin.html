@@ -1160,8 +1160,11 @@
   };
 
   // ── FORMULARIO NOTICIAS ──
+  let editandoDesdeHistorial = false;   // true cuando se edita una noticia del historial (al guardar vuelve al historial, sigue archivada)
   window.mostrarFormulario = () => {
     document.getElementById('formNoticia').classList.add('visible');
+    editandoDesdeHistorial = false;
+    document.getElementById('btnGuardar').textContent = 'Guardar noticia';
     document.getElementById('formTitulo').textContent  = 'Nueva noticia';
     document.getElementById('noticiaId').value         = '';
     document.getElementById('noticiaImgUrl').value     = '';
@@ -1173,6 +1176,7 @@
 
   window.ocultarFormulario = () => {
     document.getElementById('formNoticia').classList.remove('visible');
+    editandoDesdeHistorial = false;
     archivoImg = null;
     const btn = document.getElementById('btnGuardar');
     btn.textContent = 'Guardar noticia';
@@ -1317,14 +1321,16 @@
       }
       const datos = { titulo, contenido, imgUrl: imgUrl||'', imgPath: imgPath||'', videoUrl: videoUrl||'' };
       if (id) {
-        await updateDoc(doc(db,'noticias',id), datos);
+        await updateDoc(doc(db,'noticias',id), datos);   // si viene del historial, sigue archivada
         mostrarToast('Noticia actualizada.', 'exito');
       } else {
         await addDoc(collection(db,'noticias'), { ...datos, createdAt: serverTimestamp(), estado: 'publicada' });
         mostrarToast('Noticia publicada.', 'exito');
       }
+      const volverAlHistorial = editandoDesdeHistorial;
       ocultarFormulario();
-      cargarNoticias('publicada', 'noticiasList');
+      if (volverAlHistorial) cambiarTab('historial', document.querySelectorAll('.tab-p')[1]);
+      else cargarNoticias('publicada', 'noticiasList');
     } catch(e) {
       mostrarToast('Error: ' + e.message, 'error');
     } finally {
@@ -1364,12 +1370,13 @@
           '</div>'+
           '<div class="noticia-acciones">'+
             (!esHistorial ? '<button class="btn-accion editar">Editar</button><button class="btn-accion archivar">Archivar</button>' : '')+
-            (esHistorial  ? '<button class="btn-accion restaurar">Restaurar</button><button class="btn-accion eliminar">Eliminar</button>' : '')+
+            (esHistorial  ? '<button class="btn-accion editar">Editar</button><button class="btn-accion restaurar">Restaurar</button><button class="btn-accion eliminar">Eliminar</button>' : '')+
           '</div>';
         if (!esHistorial) {
           item.querySelector('.editar').addEventListener('click', () => editarNoticia(item.dataset.id, item.dataset.titulo, item.dataset.contenido, item.dataset.imgUrl, item.dataset.videoUrl));
           item.querySelector('.archivar').addEventListener('click', () => archivarNoticia(item.dataset.id));
         } else {
+          item.querySelector('.editar').addEventListener('click', () => editarDesdeHistorial(item.dataset.id, item.dataset.titulo, item.dataset.contenido, item.dataset.imgUrl, item.dataset.videoUrl));
           item.querySelector('.restaurar').addEventListener('click', () => restaurarNoticia(item.dataset.id));
           item.querySelector('.eliminar').addEventListener('click', () => eliminarNoticia(item.dataset.id, item.dataset.imgUrl));
         }
@@ -1389,12 +1396,19 @@
     document.getElementById('nContenido').value        = contenido;
     document.getElementById('noticiaImgUrl').value     = imgUrl||'';
     document.getElementById('nVideo').value            = videoUrl||'';
-    document.getElementById('nVideo').value            = '';
     archivoImg = null;
     const p = document.getElementById('previewImg');
     if (imgUrl) { p.src=imgUrl; p.style.display='block'; document.getElementById('btnQuitarImg').style.display='inline-block'; }
     else { p.style.display='none'; document.getElementById('btnQuitarImg').style.display='none'; }
     document.getElementById('formNoticia').scrollIntoView({behavior:'smooth'});
+  }
+
+  // Editar una noticia del historial: se abre el formulario y, al guardar, se queda en el historial
+  function editarDesdeHistorial(id, titulo, contenido, imgUrl, videoUrl) {
+    cambiarTab('publicadas', document.querySelector('.tab-p'));
+    editarNoticia(id, titulo, contenido, imgUrl, videoUrl);
+    editandoDesdeHistorial = true;
+    document.getElementById('formTitulo').textContent = 'Editar noticia del historial';
   }
 
   // ── ARCHIVAR / RESTAURAR / ELIMINAR ──
@@ -1405,7 +1419,7 @@
   };
 
   window.restaurarNoticia = async (id) => {
-    try { await updateDoc(doc(db,'noticias',id),{estado:'publicada'}); mostrarToast('Noticia restaurada.','exito'); cargarNoticias('archivada','historialList'); }
+    try { await updateDoc(doc(db,'noticias',id),{estado:'publicada', createdAt: serverTimestamp()}); mostrarToast('Noticia publicada.','exito'); cargarNoticias('archivada','historialList'); }
     catch(e) { mostrarToast('Error: '+e.message,'error'); }
   };
 
