@@ -306,6 +306,7 @@
   </div>
 
   <div class="panel-content">
+    <div id="avisoPostulaciones" style="display:none; margin-bottom:1rem; padding:0.8rem 1rem; border-radius:3px; font-size:0.88rem; line-height:1.5; border-left:4px solid; cursor:pointer;" onclick="cambiarTab('documentos', document.querySelector('.tab-p[onclick*=documentos]'))"></div>
     <div class="seccion-header">
       <h2 id="seccionTitulo">Noticias y comunicados</h2>
       <button class="btn-nuevo" id="btnNuevo" onclick="mostrarFormulario()">+ Nueva noticia</button>
@@ -668,6 +669,28 @@
           <label class="toggle"><input type="checkbox" id="postBecasActivo" onchange="guardarPostulaciones()"><span class="toggle-slider"></span></label>
           <label style="margin:0;">Formulario de becas de postgrado habilitado</label>
           <span class="toggle-label" id="postBecasLabel">—</span>
+        </div>
+
+        <div style="border-top:1px solid #e5e5e5; margin-top:1.2rem; padding-top:1.1rem;">
+          <p style="font-size:0.85rem; color:#555; line-height:1.6; margin-bottom:0.8rem;">
+            <strong>Fechas del período</strong> (las mismas para retiro programado y becas). Sirven para el aviso de vencimiento en este panel, para el texto del popup y, si lo activas, para abrir y cerrar solos.
+          </p>
+          <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1rem;">
+            <label style="font-size:0.82rem; color:#444;">Apertura<br><input type="date" id="postDesde" onchange="guardarPostulaciones()" style="padding:0.5rem 0.7rem; border:1.5px solid #d0d0d0; border-radius:2px; font-size:0.9rem;"></label>
+            <label style="font-size:0.82rem; color:#444;">Cierre (último día)<br><input type="date" id="postHasta" onchange="guardarPostulaciones()" style="padding:0.5rem 0.7rem; border:1.5px solid #d0d0d0; border-radius:2px; font-size:0.9rem;"></label>
+          </div>
+          <div class="toggle-wrap" style="margin-bottom:0.3rem;">
+            <label class="toggle"><input type="checkbox" id="postAuto" onchange="guardarPostulaciones()"><span class="toggle-slider"></span></label>
+            <label style="margin:0;">Abrir y cerrar solos según las fechas</label>
+            <span class="toggle-label" id="postAutoLabel">—</span>
+          </div>
+          <p style="font-size:0.78rem; color:#777; margin:0 0 1rem 3.4rem; line-height:1.5;">Si lo activas, deja los interruptores de arriba en «Habilitado»: el sitio muestra los formularios solo entre la apertura y el cierre. Si lo dejas apagado, las fechas solo sirven de recordatorio y tú habilitas o deshabilitas a mano.</p>
+          <div class="toggle-wrap" style="margin-bottom:0.3rem;">
+            <label class="toggle"><input type="checkbox" id="postPopup" onchange="guardarPostulaciones()"><span class="toggle-slider"></span></label>
+            <label style="margin:0;">Mostrar popup automático de postulaciones</label>
+            <span class="toggle-label" id="postPopupLabel">—</span>
+          </div>
+          <p style="font-size:0.78rem; color:#777; margin:0 0 0 3.4rem; line-height:1.5;">El sitio arma el aviso solo («Postulaciones abiertas», fechas y los procesos que estén habilitados) y lo muestra mientras haya algún formulario visible. No necesitas crear un popup aparte en la pestaña Popup.</p>
         </div>
       </div>
 
@@ -1075,6 +1098,7 @@
       document.getElementById('loginError').style.display = 'none';
       cargarNoticias('publicada', 'noticiasList');
       iniciarConteos();
+      cargarPostulaciones();
     } else {
       detenerTiempoReal();
       document.getElementById('loginWrap').style.display = 'flex';
@@ -1819,11 +1843,46 @@
   };
 
   // ── Período de postulaciones (retiro programado y becas): mostrar u ocultar en el sitio ──
+  const MESES_P = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const fechaP = iso => { const [, m, d] = iso.split('-').map(Number); return d + ' de ' + MESES_P[m - 1]; };
+  const hoyP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' });
+  const difDias = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);   // a - b, en días
+  const enDias = n => n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días';
+  const haceDias = n => n === 1 ? 'hace 1 día' : 'hace ' + n + ' días';
+
   function postEtiquetas() {
-    [['postRetiroActivo', 'postRetiroLabel'], ['postBecasActivo', 'postBecasLabel']].forEach(([i, l]) => {
+    [['postRetiroActivo', 'postRetiroLabel'], ['postBecasActivo', 'postBecasLabel'], ['postAuto', 'postAutoLabel'], ['postPopup', 'postPopupLabel']].forEach(([i, l]) => {
       const on = document.getElementById(i).checked, el = document.getElementById(l);
-      el.textContent = on ? 'Habilitado' : 'Deshabilitado'; el.style.color = on ? '#2E7D32' : '#888';
+      el.textContent = (i === 'postAuto' || i === 'postPopup') ? (on ? 'Activado' : 'Desactivado') : (on ? 'Habilitado' : 'Deshabilitado');
+      el.style.color = on ? '#2E7D32' : '#888';
     });
+  }
+  // Aviso arriba del panel: apertura, cierre próximo o formularios que siguen abiertos después del cierre
+  function postAviso() {
+    const box = document.getElementById('avisoPostulaciones');
+    const retiro = document.getElementById('postRetiroActivo').checked, becas = document.getElementById('postBecasActivo').checked;
+    const desde = document.getElementById('postDesde').value, hasta = document.getElementById('postHasta').value;
+    const auto = document.getElementById('postAuto').checked, hoy = hoyP();
+    let msg = '', tipo = '';
+    if (hasta && hoy > hasta) {
+      if (retiro || becas) {
+        const n = difDias(hoy, hasta);
+        if (auto) { msg = '📅 El período de postulaciones cerró el ' + fechaP(hasta) + ' (' + haceDias(n) + '). El sitio ya ocultó los formularios y el popup automáticamente.'; tipo = 'info'; }
+        else { msg = '⚠️ El período de postulaciones cerró el ' + fechaP(hasta) + ' (' + haceDias(n) + ') y los formularios siguen habilitados. Deshabilítalos en Documentos → Período de postulaciones.'; tipo = 'alerta'; }
+      }
+    } else if (desde && hoy < desde) {
+      const n = difDias(desde, hoy);
+      msg = '📅 Las postulaciones se abren el ' + fechaP(desde) + ' (' + enDias(n) + ').' + (!auto && (retiro || becas) ? ' Ojo: sin apertura automática, los formularios ya se ven en el sitio.' : '');
+      tipo = (!auto && (retiro || becas)) ? 'alerta' : 'info';
+    } else if (hasta && (retiro || becas)) {
+      const n = difDias(hasta, hoy);
+      msg = '⏳ Postulaciones abiertas: cierran ' + enDias(n) + ' (' + fechaP(hasta) + ').' + (auto ? ' Se cerrarán solas.' : ' Recuerda deshabilitar los formularios después.');
+      tipo = n <= 3 ? 'alerta' : 'info';
+    }
+    if (!msg) { box.style.display = 'none'; return; }
+    const c = tipo === 'alerta' ? ['#FFF4E5', '#E65100', '#7A3300'] : ['#EAF3FB', '#2E5F8A', '#1C3F5F'];
+    box.style.cssText = 'display:block; margin-bottom:1rem; padding:0.8rem 1rem; border-radius:3px; font-size:0.88rem; line-height:1.5; border-left:4px solid ' + c[1] + '; background:' + c[0] + '; color:' + c[2] + '; cursor:pointer;';
+    box.textContent = msg;
   }
   async function cargarPostulaciones() {
     try {
@@ -1831,18 +1890,28 @@
       const d = sn.exists() ? sn.data() : {};
       document.getElementById('postRetiroActivo').checked = d.retiro !== false;   // sin configurar = visible
       document.getElementById('postBecasActivo').checked  = d.becas !== false;
+      document.getElementById('postDesde').value = d.desde || '';
+      document.getElementById('postHasta').value = d.hasta || '';
+      document.getElementById('postAuto').checked  = d.auto === true;
+      document.getElementById('postPopup').checked = d.popup === true;
     } catch (e) { console.error('Postulaciones:', e); }
-    postEtiquetas();
+    postEtiquetas(); postAviso();
   }
   window.guardarPostulaciones = async () => {
     postEtiquetas();
+    const desde = document.getElementById('postDesde').value, hasta = document.getElementById('postHasta').value;
+    if (desde && hasta && desde > hasta) { mostrarToast('La fecha de cierre no puede ser anterior a la de apertura.', 'error'); return; }
+    postAviso();
     try {
       await setDoc(doc(db, 'config', 'postulaciones'), {
         retiro: document.getElementById('postRetiroActivo').checked,
         becas:  document.getElementById('postBecasActivo').checked,
+        desde, hasta,
+        auto:  document.getElementById('postAuto').checked,
+        popup: document.getElementById('postPopup').checked,
         updatedAt: serverTimestamp()
       }, { merge: true });
-      mostrarToast('Formularios actualizados en el sitio.', 'exito');
+      mostrarToast('Postulaciones actualizadas en el sitio.', 'exito');
     } catch (e) { console.error(e); mostrarToast('No se pudo guardar el cambio.', 'error'); cargarPostulaciones(); }
   };
 
